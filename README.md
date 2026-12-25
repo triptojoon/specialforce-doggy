@@ -42,8 +42,20 @@
 
 ---
 
+## 🌐 웹에서 실행하기
+
+웹용 파일은 `web/` 폴더에 있습니다. 게임을 고친 다음 `./export_web.sh`를 실행하면 새로 만들어집니다. (Godot 4.7.2와 웹 내보내기 템플릿 필요)
+
+```bash
+python3 -m http.server 8000 --directory web
+```
+
+브라우저에서 `http://localhost:8000`을 열면 됩니다. 휴대폰에서는 화면 버튼이 나옵니다.
+
+---
+
 ## 📄 문서 & 크레딧
 
 - **게임 기획서**: [GDD.md](GDD.md)
 - **태오의 게임 개발기 블로그**: [blog/teo_game_dev_blog.md](blog/teo_game_dev_blog.md)
-- **에셋 목록 & 라이선스**: [assets/ASSETS_CATALOG.md](assets/ASSETS_CATALOG.md) (Kenney CC0 픽셀 팩 + 갈무리 Galmuri OFL 한글 픽셀 폰트)
+- **에셋 목록 & 라이선스**: [assets/ASSETS_CATALOG.md](assets/ASSETS_CATALOG.md) (Kenney CC0 픽셀 팩 + 갈무리 Galmuri OFL 한글 픽셀 폰트, 웹용 이모지는 Noto Emoji OFL)

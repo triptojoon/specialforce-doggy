@@ -43,6 +43,10 @@ var overlay_trophy: TextureRect
 var is_game_ended := false
 var is_stage_clearing := false
 var hazard_time := 0.0
+var run_time := 0.0 # 1스테이지부터 걸린 시간 (홈페이지 랭킹용)
+var from_first_stage := true
+var ended_at := 0
+var last_web_hud := ""
 
 var smoke_tex: Texture2D
 
@@ -93,6 +97,7 @@ func _ready() -> void:
 	else:
 		player.controls_enabled = true
 		title_panel.visible = false
+		GameData.tell_web("playing", true)
 
 func _clear_stage_nodes() -> void:
 	for parent in [world_bg_node, level_node, zombies_node, pickups_node, projectiles_node, effects_node]:
@@ -139,10 +144,10 @@ func _process(delta: float) -> void:
 		return
 	if is_game_ended:
 		if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_R):
-			GameData.show_title_screen = false
-			GameData.reset_run(1)
-			get_tree().reload_current_scene()
+			_restart_game()
 		return
+
+	run_time += delta
 
 	if toast_timer > 0.0:
 		toast_timer -= delta
@@ -174,7 +179,7 @@ func _process(delta: float) -> void:
 
 	# 스테이지 1~3 클리어 포털 체크
 	if not is_stage_clearing and is_instance_valid(goal_portal):
-		if player.global_position.distance_to(goal_portal.global_position) < 72.0:
+		if player.global_position.distance_to(goal_portal.global_position) < 90.0: # 걸어서 들어가도 열리게 (문 중심이 바닥에서 75 위)
 			is_stage_clearing = true
 			_advance_to_next_stage()
 
@@ -189,6 +194,11 @@ func _process(delta: float) -> void:
 	for p in pickups_node.get_children():
 		if is_instance_valid(p) and player.global_position.distance_to(p.global_position) < 58.0:
 			_collect_pickup(p)
+
+func _restart_game() -> void:
+	GameData.show_title_screen = false
+	GameData.reset_run(1)
+	get_tree().reload_current_scene()
 
 func _advance_to_next_stage() -> void:
 	SoundManager.play_sfx("sfx_box_win")
@@ -1131,6 +1141,15 @@ func _build_hud() -> void:
 	UITheme.style_label(help, 12, Color(0.86, 0.92, 1.0), 2)
 	help_panel.add_child(help)
 
+	# 터치에서는 화면 버튼(web/touch.js)이 무기 카드와 조작키 안내를 대신한다
+	if GameData.touch_mode:
+		help_panel.visible = false
+		for p in slot_panels:
+			p.visible = false
+		# 작은 화면에서도 하트가 잘 보이게 키운다
+		status_panel.custom_minimum_size.x = 250
+		status_panel.scale = Vector2(1.5, 1.5)
+
 	# 재장전 게이지
 	reload_bg = ColorRect.new()
 	reload_bg.position = Vector2(18, 618)
@@ -1152,6 +1171,11 @@ func _build_hud() -> void:
 	reload_fill.color = Color(1.0, 0.9, 0.25)
 	reload_fill.visible = false
 	hud_layer.add_child(reload_fill)
+
+	if GameData.touch_mode:
+		for bar in [reload_bg, reload_sweetspot, reload_fill]:
+			bar.position += Vector2(499, -402)
+			bar.size.y = 20
 
 	# 중앙 알림 배너
 	toast_panel = PanelContainer.new()
@@ -1190,12 +1214,21 @@ func _build_hud() -> void:
 	UITheme.style_label(boss_title_label, 18, Color.WHITE)
 	boss_bar_panel.add_child(boss_title_label)
 
+	if GameData.touch_mode:
+		toast_panel.position.y = 98
+		boss_bar_panel.position.y = 14
+
 	# 승리 / 게임오버 오버레이
 	overlay_panel = ColorRect.new()
 	overlay_panel.size = Vector2(1280, 720)
 	overlay_panel.color = Color(0.04, 0.05, 0.12, 0.88)
 	overlay_panel.visible = false
 	hud_layer.add_child(overlay_panel)
+	if GameData.touch_mode:
+		overlay_panel.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and is_game_ended and Time.get_ticks_msec() - ended_at > 800:
+				_restart_game()
+		)
 
 	overlay_trophy = TextureRect.new()
 	overlay_trophy.texture = load("res://assets/sprites/golden_bone_trophy.png")
@@ -1279,8 +1312,11 @@ func _start_from_stage(stage_num: int) -> void:
 	GameData.show_title_screen = false
 	GameData.reset_run(stage_num)
 	title_panel.visible = false
+	run_time = 0.0
+	from_first_stage = (stage_num == 1)
 	_load_stage(stage_num)
 	player.controls_enabled = true
+	GameData.tell_web("playing", true)
 
 func _on_hp_changed(hp: int, max_hp: int) -> void:
 	if not hp_label:
@@ -1312,6 +1348,18 @@ func _refresh_hud() -> void:
 		var bg := Color(0.14, 0.18, 0.30, 0.96) if is_active else Color(0.06, 0.08, 0.14, 0.82)
 		var border := col if is_active else Color(0.28, 0.32, 0.44)
 		slot_panels[i].add_theme_stylebox_override("panel", UITheme.make_panel_style(bg, border, 4 if is_active else 2, 10))
+
+	if GameData.touch_mode:
+		var web_hud := {
+			"active": player.active_slot,
+			"names": [gun["name"], mdata["name"], bdata["name"]],
+			"counts": [ammo_txt, mdata["grade"], "%d/%d" % [GameData.bomb_count, GameData.MAX_BOMBS]],
+			"colors": grades.map(func(g): return "#" + GameData.GRADE_COLORS[g].to_html(false)),
+		}
+		var packed := JSON.stringify(web_hud)
+		if packed != last_web_hud:
+			last_web_hud = packed
+			GameData.tell_web("hud", web_hud)
 
 	reload_bg.visible = player.is_reloading
 	reload_fill.visible = player.is_reloading
@@ -1350,18 +1398,31 @@ func _on_boss_defeated(pos: Vector2) -> void:
 	trophy.add_child(sp)
 	pickups_node.add_child(trophy)
 
-func _show_victory_screen() -> void:
+func _restart_hint() -> String:
+	return "화면을 누르세요!" if GameData.touch_mode else "R 또는 Enter 키를 누르세요!"
+
+func _finish_game() -> void:
 	is_game_ended = true
+	ended_at = Time.get_ticks_msec()
+	GameData.tell_web("playing", false)
+
+func _show_victory_screen() -> void:
+	if is_game_ended:
+		return
+	_finish_game()
+	# 1스테이지부터 끝까지 깬 기록만 랭킹에 올린다
+	if from_first_stage:
+		GameData.tell_web("clear", int(round(run_time * 1000.0)))
 	SoundManager.play_bgm("bgm_victory", false)
 	overlay_panel.visible = true
 	overlay_trophy.visible = true
 	overlay_title.text = "🏆 세상을 구했다! 황금 뼈다귀 트로피 획득! 🏆"
-	overlay_sub.text = "Teo Games — 특수부대 강아지 전 스테이지 클리어! (처치: %d마리)\n다시 플레이하려면 R 또는 Enter 키를 누르세요!" % GameData.kills
+	overlay_sub.text = "Teo Games — 특수부대 강아지 전 스테이지 클리어! (처치: %d마리)\n다시 플레이하려면 %s" % [GameData.kills, _restart_hint()]
 
 func _on_player_died() -> void:
-	is_game_ended = true
+	_finish_game()
 	overlay_panel.visible = true
 	overlay_trophy.visible = false
 	overlay_title.text = "💥 뽀삐가 쓰러졌어요!"
 	overlay_title.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
-	overlay_sub.text = "다시 도전하려면 R 또는 Enter 키를 누르세요!"
+	overlay_sub.text = "다시 도전하려면 " + _restart_hint()

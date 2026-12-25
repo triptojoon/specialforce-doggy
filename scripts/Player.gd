@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 				main_ref.spawn_dust(global_position, Color(0.95, 0.9, 0.75))
 
 	# 공격 (Z / J / 마우스 왼쪽 클릭)
-	var wants_attack := Input.is_action_pressed("attack") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var wants_attack := Input.is_action_pressed("attack") or (not GameData.touch_mode and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	var just_attack := Input.is_action_just_pressed("attack")
 	if not is_rolling and attack_cd <= 0.0:
 		if active_slot == 0 and wants_attack:
@@ -215,7 +215,7 @@ func _start_reload() -> void:
 	match gun["reload_type"]:
 		"quick": msg = "권총 탄창 교체!"
 		"spin": msg = "쌍권총 빙글빙글 재장전!"
-		"active_timing": msg = "돌격소총 재장전! (초록 구간에 R!)"
+		"active_timing": msg = "돌격소총 재장전! (초록 구간에 %s!)" % ("재장전" if GameData.touch_mode else "R")
 		"heavy_single": msg = "로켓 미사일 장전 중..."
 	emit_signal("toast_requested", msg, Color(0.95, 0.95, 0.65))
 	emit_signal("hud_updated")

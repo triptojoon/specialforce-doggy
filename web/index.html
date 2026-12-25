@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>특수부대 강아지 - Teo Games</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="loading"><p id="message">뽀삐가 출동 준비 중이에요</p><progress id="progress" max="1" value="0"></progress></div>
+<div id="touch" hidden>
+  <div class="pad"><button data-key="ArrowLeft" aria-label="왼쪽">◀</button><button data-key="ArrowRight" aria-label="오른쪽">▶</button></div>
+  <div class="slots"><button data-slot="0"></button><button data-slot="1"></button><button data-slot="2"></button></div>
+  <div class="acts"><button data-key="KeyR">재장전</button><button data-key="ShiftLeft">구르기</button><button data-key="KeyZ" class="attack">공격</button><button data-key="Space" class="jump">점프</button></div>
+</div>
+<script src="touch.js"></script>
+<script src="doggy.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

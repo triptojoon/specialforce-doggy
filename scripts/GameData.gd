@@ -119,6 +119,9 @@ var kills: int = 0
 var current_stage: int = 1
 var show_title_screen: bool = true
 
+# 웹에서 휴대폰/태블릿으로 접속하면 true (web/touch.js 가 알려준다)
+var touch_mode: bool = false
+
 const STAGES := {
 	1: {
 		"name": "STAGE 1 · 동네 (멍멍월드)",
@@ -148,6 +151,13 @@ const STAGES := {
 
 func _ready() -> void:
 	_setup_inputs()
+	if OS.has_feature("web"):
+		touch_mode = bool(JavaScriptBridge.eval("!!window.TEO_TOUCH", true))
+
+# 웹 페이지(web/index.html)의 window.doggy 함수를 부른다. 컴퓨터용 실행에서는 아무 일도 하지 않는다.
+func tell_web(func_name: String, value: Variant) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.doggy.%s(%s)" % [func_name, JSON.stringify(value)], true)
 
 func reset_run(start_stage: int = 1) -> void:
 	unlocked_guns = ["pistol"]

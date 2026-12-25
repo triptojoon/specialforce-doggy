@@ -7,7 +7,11 @@ static var font_reg: FontFile
 static func ensure_fonts() -> void:
 	if font_bold == null:
 		font_bold = load("res://assets/fonts/Galmuri11-Bold.ttf")
-	if font_reg == null:
+		# 웹에는 컴퓨터의 이모지 글꼴이 없어서 하트와 아이콘용 글꼴을 붙여 준다
+		if OS.has_feature("web"):
+			var extra: Array[Font] = [load("res://assets/fonts/web/symbols.ttf"), load("res://assets/fonts/web/emoji.ttf")]
+			font_bold.fallbacks = extra
+	if font_reg == null and not OS.has_feature("web"):
 		font_reg = load("res://assets/fonts/Galmuri11.ttf")
 
 static func make_panel_style(bg: Color, border: Color, border_w: int = 3, radius: int = 8) -> StyleBoxFlat:
